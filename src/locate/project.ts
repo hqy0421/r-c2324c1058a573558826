@@ -61,3 +61,31 @@ export function pointFor(network: Network, position: Position): Point | undefine
     return { x: from.x + (to.x - from.x) * position.fraction, y: from.y + (to.y - from.y) * position.fraction };
   }
 }
+
+// Uphill metres gained between two confirmed positions. Only moves along a
+// single shared segment can be attributed without knowing the walked path;
+// downhill and flat moves count zero and never refund the trip allowance.
+export function elevationGain(network: Network, from: Position, to: Position): number {
+  const spots = (position: Position): { edgeId: string; fraction: number }[] => {
+    if (position.kind === 'segment') return [{ edgeId: position.edgeId, fraction: position.fraction }];
+    if (position.kind !== 'place') return [];
+    const list: { edgeId: string; fraction: number }[] = [];
+    for (const edge of network.segments.values()) {
+      if (edge.from === position.placeId) list.push({ edgeId: edge.id, fraction: 0 });
+      else if (edge.to === position.placeId) list.push({ edgeId: edge.id, fraction: 1 });
+    }
+    return list;
+  };
+  const before = spots(from);
+  const after = spots(to);
+  let gain = 0;
+  for (const a of before) {
+    const edge = network.segments.get(a.edgeId);
+    if (!edge) continue;
+    for (const b of after) {
+      if (a.edgeId !== b.edgeId) continue;
+      gain = Math.max(gain, ((b.fraction - a.fraction) * edge.slope * edge.metres) / 100);
+    }
+  }
+  return Math.max(0, gain);
+}

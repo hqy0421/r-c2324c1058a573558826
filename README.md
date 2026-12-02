@@ -28,6 +28,8 @@ The source is embedded for repeatable download and connection-loss demonstration
 ## Routing contracts
 
 - Grades are signed in the mapped forward direction and negate on permitted reverse arcs. Surface, signal, physical breaks and closures are hard restrictions. The shortest legal distance wins.
+- Each access profile also caps the whole-trip cumulative climb in metres of elevation gain. Uphill walking spends the allowance; downhill and flat walking never spend or restore it. The shortest route that fits the allowance wins, and the search keeps a longer prefix to a junction when it has spent less climb, since it may be the only prefix that can still finish.
 - Field closures have half-open windows, begin inclusive and end exclusive. The baseline evaluates the whole route at the current clock reading and recomputes on location, profile and observation changes.
-- A fix can locate a junction, a fraction inside a segment, or an unconfirmed position. Interior starts can only use legally traversable remaining portions, including direction restrictions. Full closures at the current segment suspend directions until there is a valid position or the closure ends.
+- A fix can locate a junction, a fraction inside a segment, or an unconfirmed position. Interior starts can only use legally traversable remaining portions, including direction restrictions, and are charged climb only for the uphill still ahead. Full closures at the current segment suspend directions until there is a valid position or the closure ends.
+- Replanning during a walk uses the allowance left after the climb already confirmed on that walk. Confirmed moves along a single segment add their uphill metres to the spent total; downhill moves add nothing and never refund.
 - Saved areas are self-contained. Observations are attached to a particular area revision and segment ID. Field records survive region removal.

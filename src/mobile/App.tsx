@@ -55,15 +55,18 @@ function RouteDetails({ result, region }: { result: RouteResult; region: Region 
   }
   return <View style={styles.stack}>
     <Text accessibilityLiveRegion="polite" style={styles.summary}>
-      {result.legs.length ? Math.round(result.metres) + ' m remaining' : 'At the destination'}
+      {result.legs.length
+        ? Math.round(result.metres) + ' m remaining · climbs ' + result.climb.toFixed(1) + ' m'
+        : 'At the destination'}
     </Text>
-    {result.legs.map(({ arc, metres, fromFraction }, i) => (
+    {result.legs.map(({ arc, metres, climb, fromFraction }, i) => (
       <View key={arc.edge.id + '/' + i} style={styles.leg}>
         <Text style={styles.label}>{arc.edge.name} · {Math.round(metres)} m</Text>
         <Text style={styles.body}>
           {fromFraction > 0 && fromFraction < 1 ? 'From current position toward ' : 'Toward '}
           {region.places.find(place => place.id === arc.to)?.name ?? arc.to}
           {' · grade '}{arc.slope}% · {arc.edge.surface}
+          {climb > 0 ? ' · climbs ' + climb.toFixed(1) + ' m' : ''}
         </Text>
         <Text style={styles.muted}>
           {arc.edge.crossing === 'none' ? 'Path' : arc.edge.crossing === 'signal' ? 'Signal crossing' : 'Marked crossing'}
@@ -237,6 +240,9 @@ export default function App() {
               {guidance ? <View style={styles.stack}>
                 <Text style={styles.label}>{'To ' + (network.places.get(guidance.destination)?.name ?? guidance.destination)}</Text>
                 <Text accessibilityLiveRegion="polite" style={styles.body}>{positionName}</Text>
+                <Text style={styles.muted}>
+                  {'Climb used ' + guidance.climbed.toFixed(1) + ' of ' + profile.maxClimb + ' m this walk'}
+                </Text>
               </View> : <>
                 <Text style={styles.label}>From</Text>
                 <View style={styles.row}>{destinations.map(place =>

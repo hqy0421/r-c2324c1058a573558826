@@ -118,3 +118,61 @@ test('a lost fix suspends guidance and a valid new fix starts from its measured 
   assert.deepEqual(steps(resume(region, network, fixed, wheelchair, [], at)), ['library-walk/forward']);
   assert.equal(locate(network, { x: -100, y: -100, accuracy: 3 }).kind, 'lost');
 });
+
+test('the whole-trip climb limit keeps longer prefixes that can still finish', async () => {
+  const { region, network } = await setup();
+  const tight = { ...walker, id: 'tight-climb', label: 'Tight climb limit', maxClimb: 4.02 };
+  const roomier = { ...walker, id: 'roomier-climb', label: 'Roomier climb limit', maxClimb: 4.05 };
+  // To Signal corner the ramp prefix is shorter (106 m, 3.02 m climb) than the
+  // meadow prefix (117 m, 2.98 m climb); only the meadow prefix can finish
+  // Market link within the tighter allowance, so it must survive.
+  const viaMeadow = preview(region, network, 'station', 'market', tight, [], at);
+  assert.equal(viaMeadow.kind, 'route');
+  assert.deepEqual(steps(viaMeadow), ['meadow-walk/forward', 'greenway/forward', 'market-walk/forward']);
+  assert.equal(viaMeadow.metres, 151);
+  assert.ok(viaMeadow.climb <= 4.02 + 1e-9);
+  const viaCourtyard = preview(region, network, 'station', 'market', roomier, [], at);
+  assert.equal(viaCourtyard.kind, 'route');
+  assert.deepEqual(steps(viaCourtyard),
+    ['platform/forward', 'ramp/forward', 'courtyard/forward', 'market-walk/forward']);
+  assert.equal(viaCourtyard.metres, 140);
+  const capped = { ...wheelchair, id: 'capped-climb', label: 'Capped climb', maxClimb: 3 };
+  const detour = preview(region, network, 'station', 'library', capped, [], at);
+  assert.deepEqual(steps(detour), ['meadow-walk/forward', 'greenway/forward', 'crossing/forward']);
+});
+
+test('a start partway up a slope is charged only the remaining climb', async () => {
+  const { region, network } = await setup();
+  const initial = preview(region, network, 'station', 'library', wheelchair, [], at);
+  assert.equal(initial.kind, 'route');
+  const midway = relocate(network, begin(initial), { x: 54, y: 75.5, accuracy: 3 });
+  const onward = resume(region, network, midway, wheelchair, [], at);
+  assert.equal(onward.kind, 'route');
+  assert.deepEqual(steps(onward), ['ramp/forward', 'library-walk/forward']);
+  assert.ok(Math.abs(onward.climb - 1.23) < 1e-9);
+  const short = { ...wheelchair, id: 'short-allowance', label: 'Short allowance', maxClimb: 1.2 };
+  assert.equal(resume(region, network, midway, short, [], at).kind, 'unavailable');
+  const enough = { ...wheelchair, id: 'enough-allowance', label: 'Enough allowance', maxClimb: 1.3 };
+  assert.deepEqual(steps(resume(region, network, midway, enough, [], at)),
+    ['ramp/forward', 'library-walk/forward']);
+});
+
+test('replanning mid-walk spends the remaining allowance and downhill never refunds it', async () => {
+  const { region, network } = await setup();
+  const budgeted = { ...walker, id: 'budgeted-climb', label: 'Budgeted climb', maxClimb: 3.5 };
+  const initial = preview(region, network, 'station', 'market', budgeted, [], at);
+  assert.equal(initial.kind, 'route');
+  assert.deepEqual(steps(initial),
+    ['platform/forward', 'ramp/forward', 'library-walk/forward', 'market-crossing/reverse']);
+  assert.equal(initial.metres, 161);
+  let walk = begin(initial);
+  walk = relocate(network, walk, { x: 38, y: 88, accuracy: 3 });
+  walk = relocate(network, walk, { x: 70, y: 63, accuracy: 3 });
+  assert.ok(Math.abs(walk.climbed - 3.02) < 1e-9);
+  const fromTop = resume(region, network, walk, budgeted, [], at);
+  assert.deepEqual(steps(fromTop), ['library-walk/forward', 'market-crossing/reverse']);
+  walk = relocate(network, walk, { x: 69, y: 28, accuracy: 3 });
+  assert.ok(Math.abs(walk.climbed - 3.02) < 1e-9);
+  const fromCorner = resume(region, network, walk, budgeted, [], at);
+  assert.deepEqual(steps(fromCorner), ['crossing/forward', 'market-crossing/reverse']);
+});

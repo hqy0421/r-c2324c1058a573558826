@@ -6,14 +6,15 @@ export type Profile = {
   label: string;
   maxUphill: number;
   maxDownhill: number;
+  maxClimb: number;
   allowLoose: boolean;
   signalOnly: boolean;
 };
 
 export const profiles: readonly Profile[] = [
-  { id: 'wheelchair', label: 'Manual wheelchair', maxUphill: 6, maxDownhill: 7, allowLoose: false, signalOnly: true },
-  { id: 'gentle', label: 'Gentler slopes', maxUphill: 4, maxDownhill: 5, allowLoose: false, signalOnly: true },
-  { id: 'walker', label: 'Walking aid', maxUphill: 8, maxDownhill: 8, allowLoose: true, signalOnly: false },
+  { id: 'wheelchair', label: 'Manual wheelchair', maxUphill: 6, maxDownhill: 7, maxClimb: 4, allowLoose: false, signalOnly: true },
+  { id: 'gentle', label: 'Gentler slopes', maxUphill: 4, maxDownhill: 5, maxClimb: 3.5, allowLoose: false, signalOnly: true },
+  { id: 'walker', label: 'Walking aid', maxUphill: 8, maxDownhill: 8, maxClimb: 6, allowLoose: true, signalOnly: false },
 ];
 
 export type BlockCode = 'break' | 'grade' | 'surface' | 'crossing' | 'observation';
